@@ -1,0 +1,809 @@
+openapi: 3.0.0
+info:
+  title: Family Tree API
+  version: 0.1.0
+servers:
+  - url: http://localhost:4000
+tags:
+  - name: Auth
+  - name: User
+  - name: Family
+  - name: Member
+  - name: Permission
+  - name: FamilyConnection
+  - name: MemberLink
+  - name: FamilyCase
+  - name: AdminUnit
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Created
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: OK
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout (revoke token)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        "200":
+          description: OK
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+              required: [refresh_token]
+      responses:
+        "200":
+          description: OK
+  /auth/password/forgot:
+    post:
+      tags: [Auth]
+      summary: Request password reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required: [email]
+      responses:
+        "200":
+          description: OK
+  /auth/password/reset:
+    post:
+      tags: [Auth]
+      summary: Reset password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                new_password:
+                  type: string
+              required: [token, new_password]
+      responses:
+        "200":
+          description: OK
+  /auth/email/verify/request:
+    post:
+      tags: [Auth]
+      summary: Request email verification
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+  /auth/email/verify/confirm:
+    post:
+      tags: [Auth]
+      summary: Confirm email verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+              required: [token]
+      responses:
+        "200":
+          description: OK
+  /user/update:
+    put:
+      tags: [User]
+      summary: Update user profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdateRequest"
+      responses:
+        "200":
+          description: OK
+  /user/delete:
+    delete:
+      tags: [User]
+      summary: Delete user account
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+  /family:
+    get:
+      tags: [Family]
+      summary: List families accessible by user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+  /family/nearby:
+    get:
+      tags: [Family]
+      summary: List public families near a location
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: commune_id
+          in: query
+          schema:
+            type: string
+        - name: province_id
+          in: query
+          schema:
+            type: string
+        - name: include_legacy
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: OK
+  /family/create:
+    post:
+      tags: [Family]
+      summary: Create family
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFamilyRequest"
+      responses:
+        "201":
+          description: Created
+  /family/{id}:
+    get:
+      tags: [Family]
+      summary: Get family detail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /family/{id}/update:
+    put:
+      tags: [Family]
+      summary: Update family
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFamilyRequest"
+      responses:
+        "200":
+          description: OK
+  /family/{id}/delete:
+    delete:
+      tags: [Family]
+      summary: Delete family
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /member/create:
+    post:
+      tags: [Member]
+      summary: Create member
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMemberRequest"
+      responses:
+        "201":
+          description: Created
+  /member/{id}:
+    get:
+      tags: [Member]
+      summary: Get member detail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /member/{id}/update:
+    put:
+      tags: [Member]
+      summary: Update member
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMemberRequest"
+      responses:
+        "200":
+          description: OK
+  /member/{id}/delete:
+    delete:
+      tags: [Member]
+      summary: Delete member
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /permission/grant:
+    post:
+      tags: [Permission]
+      summary: Grant permission for a family
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantPermissionRequest"
+      responses:
+        "201":
+          description: Created
+  /permission/{userId}:
+    get:
+      tags: [Permission]
+      summary: List permissions for user (self only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /family-connection/create:
+    post:
+      tags: [FamilyConnection]
+      summary: Request family connection
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyConnectionRequest"
+      responses:
+        "201":
+          description: Created
+  /family-connection/incoming:
+    get:
+      tags: [FamilyConnection]
+      summary: Incoming family connection requests
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+  /family-connection/outgoing:
+    get:
+      tags: [FamilyConnection]
+      summary: Outgoing family connection requests
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+  /family-connection/accepted:
+    get:
+      tags: [FamilyConnection]
+      summary: Accepted family connections
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+  /family-connection/{id}/accept:
+    post:
+      tags: [FamilyConnection]
+      summary: Accept family connection
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /family-connection/{id}/reject:
+    post:
+      tags: [FamilyConnection]
+      summary: Reject family connection
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /family-connection/{id}/cancel:
+    post:
+      tags: [FamilyConnection]
+      summary: Cancel family connection
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /member-link/create:
+    post:
+      tags: [MemberLink]
+      summary: Request member link
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberLinkRequest"
+      responses:
+        "201":
+          description: Created
+  /member-link/incoming:
+    get:
+      tags: [MemberLink]
+      summary: Incoming member link requests
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+  /member-link/outgoing:
+    get:
+      tags: [MemberLink]
+      summary: Outgoing member link requests
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+  /member-link/{id}/accept:
+    post:
+      tags: [MemberLink]
+      summary: Accept member link
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /member-link/{id}/reject:
+    post:
+      tags: [MemberLink]
+      summary: Reject member link
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /member-link/{id}/cancel:
+    post:
+      tags: [MemberLink]
+      summary: Cancel member link
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /member-link/accepted/by-case/{caseId}:
+    get:
+      tags: [MemberLink]
+      summary: Accepted member links by case (helper)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /family-case/by-family/{id}:
+    get:
+      tags: [FamilyCase]
+      summary: Get case by family
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /family-case/{caseId}/tree:
+    get:
+      tags: [FamilyCase]
+      summary: Full case tree (families + members + links)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /family-case/{caseId}/graph:
+    get:
+      tags: [FamilyCase]
+      summary: Case graph edges only
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /admin-units:
+    get:
+      tags: [AdminUnit]
+      summary: List admin units (filter by type/parent/status)
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: parent_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            default: active
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /admin-units/resolve-merge:
+    get:
+      tags: [AdminUnit]
+      summary: Resolve old unit to merged unit
+      parameters:
+        - name: from_unit_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /admin-units/{id}:
+    get:
+      tags: [AdminUnit]
+      summary: Get admin unit detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+components:
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [username, email, password, full_name]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        full_name:
+          type: string
+        avatar_url:
+          type: string
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    UserUpdateRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+        avatar_url:
+          type: string
+        password:
+          type: string
+    CreateFamilyRequest:
+      type: object
+      required: [family_name]
+      properties:
+        family_name:
+          type: string
+        address:
+          type: string
+        province_id:
+          type: string
+        commune_id:
+          type: string
+        legacy_province_id:
+          type: string
+        legacy_district_id:
+          type: string
+        legacy_commune_id:
+          type: string
+        is_public:
+          type: boolean
+    UpdateFamilyRequest:
+      type: object
+      properties:
+        family_name:
+          type: string
+        address:
+          type: string
+        province_id:
+          type: string
+        commune_id:
+          type: string
+        legacy_province_id:
+          type: string
+        legacy_district_id:
+          type: string
+        legacy_commune_id:
+          type: string
+        is_public:
+          type: boolean
+    CreateMemberRequest:
+      type: object
+      required: [family_id, full_name]
+      properties:
+        family_id:
+          type: string
+        full_name:
+          type: string
+        date_of_birth:
+          type: string
+        date_of_death:
+          type: string
+        gender:
+          type: string
+        occupation:
+          type: string
+        address:
+          type: string
+        photo_url:
+          type: string
+        parent_id:
+          type: string
+        order_of_birth:
+          type: integer
+        relationship:
+          type: string
+    UpdateMemberRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+        date_of_birth:
+          type: string
+        date_of_death:
+          type: string
+        gender:
+          type: string
+        occupation:
+          type: string
+        address:
+          type: string
+        photo_url:
+          type: string
+        parent_id:
+          type: string
+        order_of_birth:
+          type: integer
+        relationship:
+          type: string
+    GrantPermissionRequest:
+      type: object
+      required: [user_id, family_id, permission]
+      properties:
+        user_id:
+          type: string
+        family_id:
+          type: string
+        permission:
+          type: string
+          enum: [view, edit, admin]
+    FamilyConnectionRequest:
+      type: object
+      required: [from_family_id, to_family_id, relationship]
+      properties:
+        from_family_id:
+          type: string
+        to_family_id:
+          type: string
+        relationship:
+          type: string
+          enum: [spouse, sibling]
+    MemberLinkRequest:
+      type: object
+      required: [from_member_id, to_member_id, relationship]
+      properties:
+        from_member_id:
+          type: string
+        to_member_id:
+          type: string
+        relationship:
+          type: string
+          enum: [spouse, sibling, parent_child]
+        parent_member_id:
+          type: string
+        child_member_id:
+          type: string
+security:
+  - bearerAuth: []
